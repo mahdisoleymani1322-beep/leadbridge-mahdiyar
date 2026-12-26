@@ -66,7 +66,7 @@ export type Campaign = {
   name: string;
   /** شناسه‌ی بازار هدف (ICP) — از config.MARKETS */
   market: string;
-  /** شهر هدف (پیش‌فرض تهران) */
+  /** شهر هدف (پیش‌فرض: config.DEFAULT_CITY) */
   city: string;
   /**
    * خدمت اصلی کمپین — یکی از ۷ خدمت مهدیار، یا `all`.

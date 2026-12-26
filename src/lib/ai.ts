@@ -53,12 +53,14 @@ export function isConfigured(): boolean {
  * با تنظیم PIPELINE_MODEL می‌توان به مدل پولی سوییچ کرد، بدون تغییر کد.
  */
 /**
- * مدل پیش‌فرض: gpt-oss-20b رایگان — با تست واقعی روی لیدهای فارسی انتخاب شد
- * (فارسی روان، JSON پایدار). مدل‌های دیگر یا JSON نمی‌دادند یا فارسی را با
- * کلمات انگلیسی/چینی قاطی می‌کردند.
+ * مدل پیش‌فرض: gemma-4-31b رایگان.
+ *
+ * انتخاب قبلی (gpt-oss-20b:free) از OpenRouter حذف شد (بررسی ۲۰۲۶/۱۲/۲۶).
+ * ⚠️ این جایگزین فقط از نظر «موجود بودن» تأیید شده، نه کیفیت فارسی/JSON روی
+ * لید واقعی. اگر خروجی بد بود، PIPELINE_MODEL را عوض کن.
  */
 export function defaultModel(): string {
-  return process.env.PIPELINE_MODEL || "openai/gpt-oss-20b:free";
+  return process.env.PIPELINE_MODEL || "google/gemma-4-31b-it:free";
 }
 
 export function writerModel(): string {
@@ -75,12 +77,27 @@ export function modelFallbacks(): string[] {
   if (fromEnv?.length) return fromEnv;
   // فهرست از مدل‌های رایگانِ واقعاً موجود روی OpenRouter (تأییدشده با API).
   // اگر یکی حذف/پر شد، بعدی امتحان می‌شود.
-  // ترتیب بر اساس تست واقعی: اول آن‌هایی که JSON فارسی سالم دادند.
+  // آخرین بررسی فهرست: ۲۰۲۶/۱۲/۲۶.
   return [
-    "openai/gpt-oss-20b:free",
-    "nvidia/nemotron-3-super-120b-a12b:free",
+    "google/gemma-4-31b-it:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3.5-lightning:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
   ];
+}
+
+/**
+ * آیا خودِ مدل از OpenRouter حذف شده؟ (۴۰۴ «No endpoints found» یا ۴۰۰ «not a valid model ID»)
+ *
+ * مدل‌های رایگان بی‌خبر حذف می‌شوند. قبلاً ۴۰۴ «غیرقابل‌جبران» حساب می‌شد و
+ * زنجیره همان‌جا می‌ایستاد — یعنی حذف مدل اول، کل ایجنت‌ها را می‌خواباند.
+ */
+function isModelGoneError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { message?: unknown; statusCode?: unknown; responseBody?: unknown };
+  const details = `${e.message ?? ""} ${e.responseBody ?? ""}`;
+  const status = Number(e.statusCode);
+  return status === 404 || (status === 400 && /not a valid model/i.test(details));
 }
 
 /** آیا این خطا با مدل دیگر قابل جبران است؟ (rate-limit / در دسترس نبودن) */
@@ -217,6 +234,12 @@ export async function runAgentText(opts: AgentCallOptions): Promise<string> {
       lastError = new Error("پاسخ خالی بود");
     } catch (err) {
       lastError = err;
+      if (isModelGoneError(err)) {
+        // مدلِ حذف‌شده توکن و سهمیه مصرف نمی‌کند، پس از بودجه هم کم نمی‌شود
+        budget.used--;
+        console.warn(`[ai] مدل «${model}» روی OpenRouter موجود نیست؛ مدل بعدی امتحان می‌شود.`);
+        continue;
+      }
       // خطای غیرقابل‌جبران (مثل کلید نامعتبر) → همان‌جا متوقف شو
       if (!isRetriableModelError(err)) break;
     }
