@@ -8,7 +8,7 @@ create table if not exists campaigns (
   id                    uuid primary key,
   name                  text not null,
   market                text not null,
-  city                  text not null default 'تهران',
+  city                  text not null default 'اصفهان',
   primary_service       text not null,
   daily_discovery_limit int  not null default 20,
   daily_message_limit   int  not null default 5,

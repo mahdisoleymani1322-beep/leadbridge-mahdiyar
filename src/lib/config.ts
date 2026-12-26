@@ -7,7 +7,7 @@ import type { ChannelKey } from "./store/types";
 
 /* ── شهر و بازارهای هدف (ICP) ─────────────────────────────── */
 
-export const DEFAULT_CITY = "تهران";
+export const DEFAULT_CITY = "اصفهان";
 
 export type Market = {
   id: string;

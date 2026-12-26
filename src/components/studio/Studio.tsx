@@ -14,6 +14,7 @@ import type {
 } from "@/lib/store/types";
 import {
   MARKETS,
+  DEFAULT_CITY,
   SCORING_WEIGHTS,
   CRITIC_THRESHOLDS,
   AFFLUENCE_THRESHOLDS,
@@ -1015,7 +1016,7 @@ function StudioInner({ onUnauthorized }: { onUnauthorized: () => void }) {
   // فرم کمپین جدید
   const [name, setName] = useState("");
   const [market, setMarket] = useState("all"); // پیش‌فرض: همه‌ی بازارها ترکیبی
-  const [city, setCity] = useState("تهران");
+  const [city, setCity] = useState(DEFAULT_CITY);
   const [service, setService] = useState(ALL_SERVICES_ID); // پیش‌فرض: همه‌ی موارد
 
   // افزودن دستی لید
@@ -1023,7 +1024,7 @@ function StudioInner({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [mInstagram, setMInstagram] = useState("");
   const [mPhone, setMPhone] = useState("");
   const [mWebsite, setMWebsite] = useState("");
-  const [mCity, setMCity] = useState("تهران");
+  const [mCity, setMCity] = useState(DEFAULT_CITY);
   const [csv, setCsv] = useState("");
 
   const loadCampaigns = useCallback(async () => {
@@ -1983,7 +1984,7 @@ function StudioInner({ onUnauthorized }: { onUnauthorized: () => void }) {
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="rounded-lg border border-surface-line bg-white px-3 py-2 text-sm text-ink"
-              placeholder="تهران"
+              placeholder={DEFAULT_CITY}
             />
           </div>
 
