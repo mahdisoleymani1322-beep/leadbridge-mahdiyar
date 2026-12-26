@@ -12,8 +12,20 @@ export const dynamic = "force-dynamic";
 /** GET /api/campaigns — فهرست کمپین‌ها */
 export async function GET(req: NextRequest) {
   if (!isStudioAuthorized(req)) return unauthorized();
-  const campaigns = await getStore().listCampaigns();
-  return Response.json({ campaigns });
+  try {
+    const campaigns = await getStore().listCampaigns();
+    return Response.json({ campaigns });
+  } catch (err) {
+    // محتمل‌ترین علت: پروژه‌ی رایگان Supabase بعد از ۷ روز بی‌استفادگی متوقف شده.
+    console.error("[campaigns] خواندن از دیتابیس شکست خورد:", err);
+    return Response.json(
+      {
+        error:
+          "دیتابیس جواب نمی‌دهد. اگر مدتی از سیستم استفاده نشده، پروژه‌ی Supabase متوقف شده؛ از داشبورد Supabase دکمه‌ی Resume را بزن.",
+      },
+      { status: 503 }
+    );
+  }
 }
 
 /** POST /api/campaigns — ساخت کمپین جدید (با پیش‌فرض‌های config) */

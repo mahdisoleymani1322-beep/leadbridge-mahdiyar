@@ -115,7 +115,8 @@ export function StudioLogin({
         return;
       }
       if (!res.ok) {
-        setErr(`سرور جواب نداد (خطای ${res.status}). چند لحظه بعد دوباره امتحان کن.`);
+        const body = await res.json().catch(() => ({}));
+        setErr(body.error || `سرور جواب نداد (خطای ${res.status}). چند لحظه بعد دوباره امتحان کن.`);
         return;
       }
       window.localStorage.setItem(KEY, pw);

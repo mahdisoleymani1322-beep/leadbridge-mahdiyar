@@ -42,7 +42,7 @@ This drives a hard split you must preserve:
 - `runAgentText` — free-form text output (used by the message Writer).
 - `runAgentJSON` — structured output with **Zod validation + one automatic retry** that feeds the parse error back to the model. Do **not** rely on model-native JSON mode (inconsistent across OpenRouter models); this validate-and-retry loop is the intended pattern. JSON is manually extracted from the response before parsing.
 - A `fetch` wrapper forces `reasoning: { effort: "low" }` on every request, so reasoning-heavy models don't burn the whole token budget.
-- Model is `PIPELINE_MODEL` (default **`openai/gpt-oss-20b:free`** — chosen by live testing on Persian leads: fluent Persian, stable JSON); `WRITER_MODEL` optionally overrides just the Writer. `MODEL_FALLBACKS` (default: gpt-oss-20b → nemotron-3-super → nemotron-3-nano, all `:free`) is tried on a retriable error (429/503/timeout).
+- Model is `PIPELINE_MODEL` (default **`google/gemma-4-31b-it:free`** — replaced `gpt-oss-20b:free` after OpenRouter removed it; not yet quality-tested on Persian leads); `WRITER_MODEL` optionally overrides just the Writer. `MODEL_FALLBACKS` (default: gemma-4-31b → glm-5.3 → nemotron-3.5-lightning → nemotron-3-nano-omni, all `:free`) is tried on a retriable error (429/503/timeout) or when a model no longer exists (404, not counted against the budget).
 - **`AI_LIMITS.maxUpstreamRequestsPerCall` caps the whole thing.** The fallback chain and the JSON retry loop share one `CallBudget`, so a single logical agent call can never exceed that many upstream requests. Before this cap the two layers multiplied (3 models × 2 attempts = 6), and one lead needing a revision round could theoretically spend 54 requests.
 
 **Storage — [src/lib/store/](src/lib/store/) (Adapter pattern).** The entire system talks only to the `LeadStore` interface ([types.ts](src/lib/store/types.ts)). `getStore()` auto-selects `SupabaseStore` (production) if Supabase env vars are present, else `MemoryStore` (dev fallback, persisted on `globalThis` to survive hot-reloads). **Agents and the orchestrator must never touch the database directly** — always go through the store.
@@ -71,6 +71,7 @@ Built beyond the roadmap (no phase of their own):
 - **Decision journal** — `src/lib/audit.ts`, surfaced in the CRM page.
 - **Conversations / follow-ups** — reply state, sentiment, next action.
 - **Soft delete + trash with restore** — migrations up to `006_soft_delete.sql`.
+- **DB keep-alive** — `src/app/api/cron/keep-alive/`, run daily by `vercel.json`, because Supabase pauses free projects after 7 idle days.
 - **Progressive discovery cursor** — `007_discovery_cursor.sql`.
 
 Migrations live in `supabase/migrations/`. **Run the SQL before pushing code that needs it**; the code degrades gracefully if a migration hasn't run, but the reverse (code first) is what makes the dashboard break.
